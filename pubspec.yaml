@@ -1,0 +1,37 @@
+
+name: flutter_application
+description: "Aplikasi Mobile Sistem Informasi Data Dosen TRPL Politeknik Negeri Medan."
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.13.2 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Koneksi API dan HTTP
+  http: ^1.2.2
+
+  # Database lokal SQLite
+  sqflite: ^2.4.6
+  path: ^1.9.1
+
+  # Ikon
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Logo aplikasi
+  assets:
+    - assets/images/logo.jpg
