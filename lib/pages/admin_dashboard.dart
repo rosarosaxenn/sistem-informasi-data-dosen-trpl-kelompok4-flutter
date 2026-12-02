@@ -37,6 +37,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       'Belum ada request. Pilih method dan endpoint, lalu tekan Send.';
 
   String _rawResponse = _emptyResponse;
+  String _responseHeaders = '';
   dynamic _jsonResponse;
 
   // Auto refresh live
@@ -272,6 +273,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         _statusCode = null;
         _elapsedMilliseconds = null;
         _responseBytes = null;
+        _responseHeaders = '';
         _jsonResponse = null;
         _rawResponse = 'Mengirim request...';
       }
@@ -300,6 +302,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
         case 'DELETE':
           response = await http.delete(uri, headers: headers).timeout(timeout);
           break;
+        case 'HEAD':
+          response = await http.head(uri, headers: headers).timeout(timeout);
+          break;
+        case 'OPTIONS':
+          final request = http.Request('OPTIONS', uri)..headers.addAll(headers);
+          final client = http.Client();
+          try {
+            final streamedResponse = await client.send(request).timeout(timeout);
+            response = await http.Response.fromStream(streamedResponse);
+          } finally {
+            client.close();
+          }
+          break;
         default:
           throw Exception('HTTP method tidak didukung.');
       }
@@ -307,6 +322,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
       stopwatch.stop();
 
       final responseText = utf8.decode(response.bodyBytes);
+      final responseHeadersText = response.headers.entries
+          .map((entry) => '${entry.key}: ${entry.value}')
+          .join('\n');
+      final rawResponseText = [
+        'HTTP ${response.statusCode}',
+        if (responseHeadersText.isNotEmpty) responseHeadersText,
+        '',
+        responseText.isEmpty ? '(Response body kosong)' : responseText,
+      ].join('\n');
       dynamic decoded;
 
       try {
@@ -321,7 +345,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         _statusCode = response.statusCode;
         _elapsedMilliseconds = stopwatch.elapsedMilliseconds;
         _responseBytes = response.bodyBytes.length;
-        _rawResponse = responseText;
+        _responseHeaders = responseHeadersText;
+        _rawResponse = rawResponseText;
         _jsonResponse = decoded;
         if (!silent) {
           _tab = 'JSON';
@@ -1027,7 +1052,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     vertical: 13,
                   ),
                 ),
-                items: const ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+                items: const [
+                  'GET',
+                  'POST',
+                  'PUT',
+                  'PATCH',
+                  'DELETE',
+                  'HEAD',
+                  'OPTIONS',
+                ]
                     .map(
                       (method) => DropdownMenuItem(
                     value: method,
