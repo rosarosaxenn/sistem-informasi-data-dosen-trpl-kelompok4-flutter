@@ -5,7 +5,7 @@
 Program Studi Teknologi Rekayasa Perangkat Lunak  
 Politeknik Negeri Medan
 
-## Deskripsi
+## Deskripsi 
 
 Sistem Informasi Data Dosen TRPL merupakan aplikasi mobile yang dikembangkan untuk memudahkan pengguna dalam mengakses dan mengelola informasi dosen pada Program Studi Teknologi Rekayasa Perangkat Lunak Politeknik Negeri Medan.
 
