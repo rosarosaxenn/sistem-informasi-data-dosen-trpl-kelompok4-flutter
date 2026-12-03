@@ -222,13 +222,23 @@ class _IntegrasiPageState extends State<IntegrasiPage> {
       List<Map<String, dynamic>> matkul,
       List<Map<String, dynamic>> jadwal,
       ) {
-    // id_matkul pada API jadwal TIDAK sama dengan id pada API mata kuliah,
-    // jadi Kode MK dicocokkan lewat nama mata kuliah.
-    final kodeByName = <String, String>{};
+    // Jadikan API Mata Kuliah sebagai sumber utama nama dan kode MK.
+    // id pada API Mata Kuliah berbentuk String, sedangkan id_matkul
+    // pada API Jadwal dapat berbentuk angka. Keduanya dinormalisasi
+    // menjadi String sebelum dicocokkan.
+    final matkulById = <String, Map<String, dynamic>>{};
+    final matkulByKode = <String, Map<String, dynamic>>{};
+
     for (final m in matkul) {
-      final name = _norm(_str(m, ['nama_matkul', 'nama']));
-      final kode = _str(m, ['kode_matkul', 'kode']);
-      if (name.isNotEmpty && kode.isNotEmpty) kodeByName[name] = kode;
+      final id = _str(m, ['id', 'id_matkul']);
+      final kode = _str(m, ['kode_matkul', 'kode']).toUpperCase();
+
+      if (id.isNotEmpty) {
+        matkulById[id] = m;
+      }
+      if (kode.isNotEmpty) {
+        matkulByKode[kode] = m;
+      }
     }
 
     final byDosen = <String, List<_Teaching>>{};
@@ -236,24 +246,41 @@ class _IntegrasiPageState extends State<IntegrasiPage> {
       final kodeDosen = _str(j, ['kode_dosen']).toUpperCase();
       if (kodeDosen.isEmpty) continue;
 
-      final namaMk = _str(j, ['nama_matkul']);
-      final kodeMk = _str(j, ['kode_matkul']);
+      final idMatkul = _str(j, ['id_matkul']);
+      final kodeJadwal = _str(j, ['kode_matkul']).toUpperCase();
+
+      // Prioritas pencocokan: id_matkul, kemudian kode_matkul.
+      final masterMatkul = (idMatkul.isNotEmpty
+              ? matkulById[idMatkul]
+              : null) ??
+          (kodeJadwal.isNotEmpty ? matkulByKode[kodeJadwal] : null);
+
+      // Nama dan kode terbaru diambil dari API Mata Kuliah.
+      // Data dari API Jadwal hanya menjadi fallback jika pasangan
+      // pada API Mata Kuliah tidak ditemukan.
+      final namaMk = masterMatkul == null
+          ? _str(j, ['nama_matkul'])
+          : _str(masterMatkul, ['nama_matkul', 'nama']);
+      final kodeMk = masterMatkul == null
+          ? _str(j, ['kode_matkul'])
+          : _str(masterMatkul, ['kode_matkul', 'kode']);
+
       final kelas = _str(j, ['nama_kelas']);
       final pengampu = _str(j, ['id_pengampu']);
 
       byDosen.putIfAbsent(kodeDosen, () => []).add(
         _Teaching(
-          matkul: namaMk,
-          kodeMk: kodeMk.isNotEmpty
-              ? kodeMk
-              : (kodeByName[_norm(namaMk)] ?? '-'),
+          matkul: namaMk.isNotEmpty ? namaMk : '(Nama mata kuliah tidak tersedia)',
+          kodeMk: kodeMk.isNotEmpty ? kodeMk : '-',
           kelas: kelas,
           semester: _int(j, 'semester_kuliah'),
           hari: _str(j, ['hari']),
           waktu:
-          '${_str(j, ['jam_mulai'])} - ${_str(j, ['jam_selesai'])}',
+              '${_str(j, ['jam_mulai'])} - ${_str(j, ['jam_selesai'])}',
           ruang: _str(j, ['kode_ruang']),
-          pengampuKey: pengampu.isNotEmpty ? pengampu : '$namaMk|$kelas',
+          pengampuKey: pengampu.isNotEmpty
+              ? pengampu
+              : '${idMatkul.isNotEmpty ? idMatkul : kodeMk}|$kelas',
         ),
       );
     }
